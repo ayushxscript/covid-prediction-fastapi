@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CovidCheck</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; color: #fdecec;
+           background: radial-gradient(circle at top left, #9f1239, transparent 45%),
+                       radial-gradient(circle at bottom right, #c2410c, transparent 45%), #12060a; }
+    .card { display: flex; flex-wrap: wrap; gap: 30px; max-width: 780px; margin: 20px; padding: 34px;
+            background: rgba(255,255,255,.06); border: 1px solid rgba(255,120,120,.25);
+            border-radius: 24px; backdrop-filter: blur(16px); }
+    .form, .result { flex: 1; min-width: 260px; }
+    h2 { margin: 0 0 22px; }
+    label { font-size: 13px; color: #f0a5a5; }
+    input, select { width: 100%; padding: 11px; margin: 6px 0 16px; font-size: 15px; color: white;
+                    background: rgba(255,255,255,.07); border: 1px solid rgba(255,120,120,.25); border-radius: 10px; }
+    input[type=range] { accent-color: #ef4444; padding: 0; }
+    select option { color: black; }
+    button { width: 100%; padding: 14px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 700;
+             cursor: pointer; color: white; background: linear-gradient(90deg, #dc2626, #f97316); }
+    .result { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    circle { fill: none; stroke-width: 14; stroke-linecap: round; }
+    #ring { stroke: #ef4444; stroke-dasharray: 440; stroke-dashoffset: 440; transition: 1s; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="form">
+      <h2>🩺 CovidCheck</h2>
+      <label>Age</label> <input id="age" type="number" value="30">
+      <label>Gender</label> <select id="gender"><option>Male</option><option>Female</option></select>
+      <label>Fever: <b id="feverText">100</b> °F</label>
+      <input id="fever" type="range" min="96" max="106" step="0.5" value="100"
+             oninput="feverText.innerText = this.value">
+      <label>Cough</label> <select id="cough"><option>Mild</option><option>Strong</option></select>
+      <label>City</label>
+      <select id="city"><option>Delhi</option><option>Mumbai</option><option>Kolkata</option><option>Bangalore</option></select>
+      <button onclick="predict()">Predict</button>
+    </div>
+
+    <div class="result">
+      <svg width="180" height="180" viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="70" stroke="rgba(255,255,255,.12)"/>
+        <circle id="ring" cx="80" cy="80" r="70" transform="rotate(-90 80 80)"/>
+        <text id="pct" x="80" y="92" text-anchor="middle" font-size="34" font-weight="800" fill="white">--%</text>
+      </svg>
+      <h3 id="verdict">Enter details and press Predict</h3>
+    </div>
+  </div>
+
+  <script>
+    async function predict() {
+      // 1. collect the form values
+      const data = { age: +age.value, gender: gender.value, fever: +fever.value, cough: cough.value, city: city.value };
+
+      // 2. send them to the API
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      const r = await res.json();
+
+      // 3. show the answer (red = positive, green = negative)
+      const color = r.result === "Covid Positive" ? "#ff4d4d" : "#4ade80";
+      ring.style.strokeDashoffset = 440 * (1 - r.probability / 100);
+      ring.style.stroke = color;
+      pct.textContent = Math.round(r.probability) + "%";
+      verdict.textContent = r.result;
+      verdict.style.color = color;
+    }
+  </script>
+</body>
+</html>
